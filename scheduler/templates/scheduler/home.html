@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FJSP-AGVs Genetic Algorithm System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+        .section h2 {
+            color: #764ba2;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        .form-group { margin-bottom: 20px; }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+        input[type="number"], input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .job-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        .operation {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-success { background: #4CAF50; color: white; }
+        .btn-danger { background: #f44336; color: white; margin-left: 10px; }
+        .results {
+            background: #e8f5e9;
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .schedule-table th, .schedule-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .schedule-table th {
+            background: #667eea;
+            color: white;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏭 FJSP-AGVs Genetic Algorithm System</h1>
+        <p class="subtitle">Multi-Strategy Driven Genetic Algorithm untuk Flexible Job Shop Scheduling dengan AGVs</p>
+        
+        <div class="section">
+            <h2>Parameter Sistem</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="form-group">
+                    <label>Jumlah Mesin</label>
+                    <input type="number" id="num_machines" value="5" readonly min="1">
+                </div>
+                <div class="form-group">
+                    <label>Jumlah AGVs</label>
+                    <input type="number" id="num_agvs" value="5" readonly min="1">
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Parameter GA</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="form-group">
+                    <label>Population Size</label>
+                    <input type="number" id="population_size" value="100" readonly min="10">
+                </div>
+                <div class="form-group">
+                    <label>Crossover Prob (Pc)</label>
+                    <input type="number" id="crossover_prob" value="0.9" readonly step="0.1" min="0" max="1">
+                </div>
+                <div class="form-group">
+                    <label>Mutation Prob (Pm)</label>
+                    <input type="number" id="mutation_prob" value="0.15" readonly step="0.01" min="0" max="1">
+                </div>
+                <div class="form-group">
+                    <label>Max Generations</label>
+                    <input type="number" id="max_generations" value="500" readonly min="1">
+                </div>
+                <div class="form-group">
+                    <label>Restart Threshold</label>
+                    <input type="number" id="restart_threshold" value="150" readonly min="1">
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Konfigurasi Jobs</h2>
+            <div id="jobs_container">
+                <div class="job-card">
+                    <h3>Job 1</h3>
+                    <div class="operation">
+                        <label>Mesin </label>
+                        <input type="text" class="op-machines">
+                        <label>Waktu Proses </label>
+                        <input type="text" class="op-times">
+                    </div>
+                    <button class="btn btn-success" onclick="addOperation(this)">+ Tambah Operasi</button>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="addJob()">+ Tambah Job</button>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <button class="btn btn-primary" onclick="runAlgorithm()" style="padding: 15px 50px; font-size: 18px;">
+                🚀 Jalankan Algoritma
+            </button>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 20px; color: #667eea; font-weight: 600;">Menjalankan Genetic Algorithm...</p>
+        </div>
+        
+        <div id="results" class="results hidden">
+            <h2>📊 Hasil Optimisasi</h2>
+            <div style="background: white; padding: 20px; border-radius: 8px; margin-top: 15px;">
+                <h3>Best Makespan: <span id="makespan" style="color: #4CAF50; font-size: 1.5em;"></span></h3>
+                <p><strong>Operation Sequence (OS):</strong> <span id="os"></span></p>
+                <p><strong>Machine Sequence (MS):</strong> <span id="ms"></span></p>
+                <h3 style="margin-top: 20px;">Schedule Details</h3>
+                <table class="schedule-table" id="schedule_table"></table>
+                <h3 style="margin-top: 20px;">AGV Schedule</h3>
+                <table class="schedule-table" id="agv_table"></table>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function addJob() {
+            const container = document.getElementById('jobs_container');
+            const jobCount = container.children.length + 1;
+            const jobCard = document.createElement('div');
+            jobCard.className = 'job-card';
+            jobCard.innerHTML = `
+                <h3>Job ${jobCount}</h3>
+                <div class="operation">
+                    <label>Mesin (pisahkan koma)</label>
+                    <input type="text" class="op-machines" placeholder="1,2,3">
+                    <label>Waktu Proses (pisah mesin)</label>
+                    <input type="text" class="op-times" placeholder="2.0,1.5,3.0">
+                </div>
+                <button class="btn btn-success" onclick="addOperation(this)">+ Tambah Operasi</button>
+                <button class="btn btn-danger" onclick="removeJob(this)">🗑 Hapus Job</button>
+            `;
+            container.appendChild(jobCard);
+        }
+        
+        function addOperation(button) {
+            const jobCard = button.closest('.job-card');
+            const newOp = document.createElement('div');
+            newOp.className = 'operation';
+            newOp.innerHTML = `
+                <label>Mesin (pisahkan koma)</label>
+                <input type="text" class="op-machines" placeholder="1,2,3">
+                <label>Waktu Proses (pisah mesin)</label>
+                <input type="text" class="op-times" placeholder="2.0,1.5,3.0">
+                <button class="btn btn-danger" style="margin-top: 10px;" onclick="this.parentElement.remove()">Hapus Operasi</button>
+            `;
+            jobCard.insertBefore(newOp, button);
+        }
+        
+        function removeJob(button) {
+            button.closest('.job-card').remove();
+        }
+        
+        function generateTravelTimeMatrix() {
+            const numMachines = parseInt(document.getElementById('num_machines').value);
+            const matrix = {};
+            for (let i = 0; i <= numMachines; i++) {
+                for (let j = 0; j <= numMachines; j++) {
+                    const key = `(${i},${j})`;
+                    if (i === j) {
+                        matrix[key] = 0;
+                    } else {
+                        matrix[key] = Math.random() * 3 + 1;
+                    }
+                }
+            }
+            return matrix;
+        }
+        
+        async function runAlgorithm() {
+            const data = {
+                num_machines: parseInt(document.getElementById('num_machines').value),
+                num_agvs: parseInt(document.getElementById('num_agvs').value),
+                jobs: [],
+                travel_time_matrix: generateTravelTimeMatrix(),
+                parameters: {
+                    population_size: parseInt(document.getElementById('population_size').value),
+                    crossover_prob: parseFloat(document.getElementById('crossover_prob').value),
+                    mutation_prob: parseFloat(document.getElementById('mutation_prob').value),
+                    max_generations: parseInt(document.getElementById('max_generations').value),
+                    restart_threshold: parseInt(document.getElementById('restart_threshold').value)
+                }
+            };
+            
+            const jobCards = document.querySelectorAll('.job-card');
+            jobCards.forEach(card => {
+                const operations = [];
+                const ops = card.querySelectorAll('.operation');
+                ops.forEach(op => {
+                    const machines = op.querySelector('.op-machines').value.split(',').map(m => parseInt(m.trim()));
+                    const times = op.querySelector('.op-times').value.split(',').map(t => parseFloat(t.trim()));
+                    operations.push({ machines, processing_times: times });
+                });
+                data.jobs.push({ operations });
+            });
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').classList.add('hidden');
+            
+            try {
+                const response = await fetch('/scheduler/api/solve/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayResults(result.result);
+                } else {
+                    alert('Error: ' + result.error);
+                }
+            } catch (error) {
+                alert('Connection error: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+        
+        function displayResults(result) {
+            document.getElementById('makespan').textContent = result.makespan.toFixed(2);
+            document.getElementById('os').textContent = result.os.join(', ');
+            document.getElementById('ms').textContent = result.ms.join(', ');
+            
+            let scheduleHTML = '<tr><th>Job</th><th>Operation</th><th>Machine</th><th>Start</th><th>End</th></tr>';
+            result.schedule.forEach(task => {
+                scheduleHTML += `<tr><td>${task.job}</td><td>${task.operation}</td><td>${task.machine}</td><td>${task.start.toFixed(2)}</td><td>${task.end.toFixed(2)}</td></tr>`;
+            });
+            document.getElementById('schedule_table').innerHTML = scheduleHTML;
+            
+            let agvHTML = '<tr><th>AGV</th><th>Job</th><th>From</th><th>To</th><th>Start</th><th>End</th></tr>';
+            result.agv_schedule.forEach(task => {
+                agvHTML += `<tr><td>${task.agv}</td><td>${task.job}</td><td>M${task.from_machine}</td><td>M${task.to_machine}</td><td>${task.start.toFixed(2)}</td><td>${task.end.toFixed(2)}</td></tr>`;
+            });
+            document.getElementById('agv_table').innerHTML = agvHTML;
+            
+            document.getElementById('results').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

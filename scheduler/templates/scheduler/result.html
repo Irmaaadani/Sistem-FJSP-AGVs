@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Hasil Penjadwalan GA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100">
+<div class="max-w-5xl mx-auto mt-6 mb-12">
+
+    <div class="bg-white p-6 rounded-xl shadow mb-6">
+        <h1 class="text-2xl font-bold text-indigo-700">Hasil Penjadwalan</h1>
+        <p class="text-gray-600 mt-2">
+            Makespan terbaik: <span class="font-semibold">{{ result.best_makespan }}</span><br>
+            Generations: <span class="font-semibold">{{ result.generations }}</span><br>
+            Population size: <span class="font-semibold">{{ result.population_size }}</span>
+        </p>
+
+        <a href="{% url 'scheduler_home' %}"
+           class="inline-block mt-4 px-4 py-2 bg-indigo-600 text-white rounded-lg">
+            ← Kembali ke Form
+        </a>
+    </div>
+
+    <div class="bg-white p-6 rounded-xl shadow mb-6">
+        <h2 class="text-xl font-semibold mb-4">Gantt Chart Mesin</h2>
+        <canvas id="ganttChart" height="200"></canvas>
+    </div>
+
+    <div class="bg-white p-6 rounded-xl shadow">
+        <h2 class="text-xl font-semibold mb-4">Detail Jadwal Operasi</h2>
+        <table class="min-w-full text-sm">
+            <thead>
+            <tr class="bg-gray-100">
+                <th class="px-3 py-2 text-left">Job</th>
+                <th class="px-3 py-2 text-left">Operasi</th>
+                <th class="px-3 py-2 text-left">Mesin</th>
+                <th class="px-3 py-2 text-left">Start</th>
+                <th class="px-3 py-2 text-left">End</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for op in solution.schedule %}
+                <tr class="border-b">
+                    <td class="px-3 py-1">J{{ op.job|add:1 }}</td>
+                    <td class="px-3 py-1">O{{ op.operation|add:1 }}</td>
+                    <td class="px-3 py-1">M{{ op.machine }}</td>
+                    <td class="px-3 py-1">{{ op.start|floatformat:2 }}</td>
+                    <td class="px-3 py-1">{{ op.end|floatformat:2 }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+const ganttData = {{ gantt_data_json|safe }};
+
+const machines = [...new Set(ganttData.map(d => d.machine))].sort((a,b) => a-b);
+const labels = machines.map(m => "M" + m);
+const datasets = [];
+
+let colorIdx = 0;
+const colors = ['#4f46e5','#16a34a','#f97316','#06b6d4','#e11d48','#0ea5e9','#a855f7'];
+
+ganttData.forEach((op, i) => {
+    const machineIndex = machines.indexOf(op.machine);
+    datasets.push({
+        label: op.label,
+        data: [{
+            x: [op.start, op.end],
+            y: labels[machineIndex],
+        }],
+        borderWidth: 1,
+        backgroundColor: colors[colorIdx % colors.length] + '80',
+        borderColor: colors[colorIdx % colors.length],
+        barPercentage: 0.6,
+        categoryPercentage: 0.9,
+    });
+    colorIdx++;
+});
+
+const ctx = document.getElementById('ganttChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: labels,
+        datasets: datasets
+    },
+    options: {
+        indexAxis: 'y',
+        plugins: {
+            legend: {
+                display: false
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        const v = context.raw;
+                        return `${context.dataset.label} : ${v.x[0].toFixed(2)} - ${v.x[1].toFixed(2)}`;
+                    }
+                }
+            }
+        },
+        scales: {
+            x: {
+                stacked: true,
+                type: 'linear',
+                position: 'bottom',
+                title: {display: true, text: 'Waktu'}
+            },
+            y: {
+                stacked: true,
+                title: {display: true, text: 'Mesin'}
+            }
+        }
+    }
+});
+</script>
+
+</body>
+</html
